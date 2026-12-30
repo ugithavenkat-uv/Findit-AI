@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill, type_pill, score_badge %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block page_title %}Item details · {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="item-meta" style="margin-bottom:8px">{{ type_pill(report.type) }}{{ status_pill(report.status) }}<span class="small muted">{{ report.reference }}</span></div>
+    <h1>{{ report.title }}</h1>
+    <p class="muted">{{ report.category.name }} · {{ report.location.name }} · {{ report.event_date.strftime('%d %b %Y') }}</p>
+  </div>
+  <div class="btn-row">
+    {% if report.claimable and current_user.is_authenticated and not current_user.is_admin and current_user.id != report.user_id %}
+      <a class="btn btn-primary" href="{{ url_for('claims.new_claim', report_id=report.id) }}">Submit ownership claim</a>
+    {% endif %}
+    {% if can_edit %}
+      <a class="btn btn-outline" href="{{ url_for('reports.edit_item', report_id=report.id) }}">Edit report</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('reports.items') }}">← Back to browse</a>
+  </div>
+</div>
+
+<div class="detail-layout">
+  <div class="card">
+    {% if report.public_image %}
+      <img src="{{ url_for('reports.report_photo', report_id=report.id) }}" alt="Photo of {{ report.title }}" style="width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:var(--grad-soft)">
+    {% elif report.photo_hidden %}
+      <div class="alert alert-info">This photo is hidden for privacy (sensitive category) and can only be reviewed by administrators.</div>
+    {% endif %}
+    <h2 style="margin-top:18px">Public description</h2>
+    <p>{{ report.description }}</p>
+    <dl class="small">
+      <dt class="muted">Reported on</dt><dd>{{ report.created_at.strftime('%d %b %Y, %H:%M') }} UTC</dd>
+      <dt class="muted">Expires on</dt><dd>{{ report.expires_at.strftime('%d %b %Y') }}</dd>
+      {% if holding_place %}<dt class="muted">Current holding location</dt><dd>{{ holding_place }}</dd>{% endif %}
+    </dl>
+  </div>
+  <div>
+    {% if private_details is not none %}
+      <div class="card">
+        <h2>Private identifying details</h2>
+        <div class="alert alert-warning">Restricted — visible only to you and administrators.</div>
+        <p>{{ private_details or 'None provided.' }}</p>
+      </div>
+    {% endif %}
+    {% if matches %}
+      <div class="card">
+        <h2>Suggested matches</h2>
+        <p class="small muted">AI scores are suggestions, not proof of ownership.</p>
+        {% for match in matches %}
+          {% set other = match.found_report if match.lost_report_id == report.id else match.lost_report %}
+          <div style="padding:10px 0;border-top:1px solid var(--border)">
+            <div>{{ score_badge(match.score) }} <a href="{{ url_for('reports.item_detail', report_id=other.id) }}">{{ other.title }}</a></div>
+            <div class="small muted">{{ other.reference }} · {{ other.location.name }} · {{ other.event_date.strftime('%d %b %Y') }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="card">
+      <h2>Case history</h2>
+      <p class="small"><a href="{{ url_for('reports.report_history', report_id=report.id) }}">View status timeline →</a></p>
+      {% if can_edit %}
+        <h3>Withdraw this report</h3>
+        <form method="post" action="{{ url_for('reports.withdraw_item', report_id=report.id) }}" data-confirm="Withdraw and close this report? Its history will be kept.">
+          {{ withdraw_form.hidden_tag() }}
+          {{ withdraw_form.reason(placeholder='Reason for withdrawal') }}
+          {% for error in withdraw_form.reason.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          <div class="form-actions">{{ withdraw_form.submit(class='btn btn-outline btn-sm') }}</div>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

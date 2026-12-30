@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}Edit report{% endblock %}
+{% block page_title %}Edit {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:820px">
+  <h1>Edit report</h1>
+  <p class="muted small">Changing the content regenerates AI embeddings and refreshes suggested matches.</p>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="form-grid">
+      {{ render_field(form.title) }}
+      {{ render_field(form.category_id) }}
+      {{ render_field(form.location_id) }}
+      {{ render_field(form.event_date) }}
+      <div class="form-group full">{{ form.description.label(class='form-label required') }}{{ form.description }}
+        {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+      {% if report.type == 'found' %}{{ render_field(form.holding_place) }}{% endif %}
+      {{ render_field(form.photo, hint='Leave blank to keep the existing photo.') }}
+      <div class="form-group full">{{ form.private_details.label(class='form-label') }}{{ form.private_details }}
+        <span class="hint">Visible only to you and administrators.</span></div>
+    </div>
+    <div class="form-actions">
+      {{ form.submit(class='btn btn-primary') }}
+      <a class="btn btn-outline" href="{{ url_for('reports.item_detail', report_id=report.id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

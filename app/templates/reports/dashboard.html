@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill, score_badge %}
+{% block title %}Student dashboard{% endblock %}
+{% block page_title %}Student Dashboard{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:20px;background:var(--grad-soft);border-color:#e0e7ff">
+  <div class="page-head" style="margin:0">
+    <div>
+      <h1>Welcome back, {{ current_user.name }}</h1>
+      <p class="muted">
+        {% if matches %}
+          You have {{ match_count }} potential AI match{{ '' if match_count == 1 else 'es' }} across your reports.
+        {% else %}
+          No new matches yet — you'll be notified when a matching report is submitted.
+        {% endif %}
+      </p>
+    </div>
+    <div class="btn-row">
+      <a class="btn btn-outline" href="{{ url_for('reports.new_found') }}">Report Found Item</a>
+      <a class="btn btn-primary" href="{{ url_for('matching.index') }}">Review AI Matches</a>
+    </div>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><span class="stat-label">My Lost Reports</span><span class="stat-value">{{ lost_reports|length }}</span><span class="stat-hint">{{ returned_count }} returned</span></div>
+  <div class="stat-card"><span class="stat-label">My Found Reports</span><span class="stat-value">{{ found_reports|length }}</span><span class="stat-hint">Reported by you</span></div>
+  <div class="stat-card accent"><span class="stat-label">AI Matches Found</span><span class="stat-value">{{ match_count }}</span><span class="stat-hint">{% if top_score %}Top score {{ (top_score*100)|round|int }}%{% else %}Awaiting matches{% endif %}</span></div>
+  <div class="stat-card"><span class="stat-label">Pending Claims</span><span class="stat-value">{{ pending_claims|length }}</span><span class="stat-hint">{{ reward_points }} finder points</span></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="section-head" style="margin:0 0 14px"><h2>Recent AI Matches</h2><a class="small" href="{{ url_for('matching.index') }}">View all matches →</a></div>
+    {% if matches %}
+      {% for match in matches %}
+        {% set other = match.found_report if match.lost_report_id in (my_reports|map(attribute='id')|list) else match.lost_report %}
+        <div class="match-card">
+          {% if other.public_image %}
+            <img class="match-thumb" src="{{ url_for('reports.report_photo', report_id=other.id) }}" alt="Photo of {{ other.title }}">
+          {% else %}
+            <div class="match-thumb" style="display:grid;place-items:center">{{ '📦' if other.type == 'found' else '🔎' }}</div>
+          {% endif %}
+          <div>
+            <div class="item-meta">{{ score_badge(match.score) }} <span class="small muted">{{ other.reference }}</span></div>
+            <strong>{{ other.title }}</strong>
+            <div class="small muted">{{ other.category.name }} · {{ other.location.name }} · {{ other.event_date.strftime('%d %b %Y') }}</div>
+          </div>
+          <div class="btn-row">
+            {% if other.claimable %}
+              <a class="btn btn-primary btn-sm" href="{{ url_for('claims.new_claim', report_id=other.id) }}">Claim</a>
+            {% else %}
+              <a class="btn btn-outline btn-sm" href="{{ url_for('reports.item_detail', report_id=other.id) }}">Details</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+      <p class="hint" style="margin-top:12px">AI scores are suggestions only, not proof of ownership.</p>
+    {% else %}
+      <div class="empty-state"><span class="empty-icon" aria-hidden="true">✨</span><p>No matches yet. Add a clear photo and description to improve suggestions.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="section-head" style="margin:0 0 14px"><h2>My Recent Reports</h2><a class="small" href="{{ url_for('reports.items') }}">Browse all →</a></div>
+    {% if my_reports %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Reference</th><th>Item</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for report in my_reports[:8] %}
+              <tr>
+                <td><a href="{{ url_for('reports.item_detail', report_id=report.id) }}">{{ report.reference }}</a></td>
+                <td>{{ report.title }}</td>
+                <td>{{ report.type|capitalize }}</td>
+                <td>{{ status_pill(report.status) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><span class="empty-icon" aria-hidden="true">📝</span><p>You haven't reported any items yet.</p><a class="btn btn-primary btn-sm" href="{{ url_for('reports.new_lost') }}">Report a lost item</a></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

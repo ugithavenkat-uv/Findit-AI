@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}AI matches{% endblock %}
+{% block page_title %}AI Matching Results{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Suggested AI matches</h1><p class="muted">Up to five ranked suggestions per report.</p></div></div>
+<div class="alert alert-info">
+  <div class="notice-title">AI similarity is only a suggestion, not proof of ownership.</div>
+  Only an administrator can verify ownership after reviewing your private answers and proof.
+</div>
+{% if grouped %}
+  {% for source_report, matches in grouped %}
+    <section class="card" style="margin-top:18px">
+      <div class="section-head" style="margin:0 0 14px">
+        <div><h2>{{ source_report.title }}</h2><span class="small muted">{{ source_report.reference }} · {{ source_report.type|capitalize }} · {{ source_report.location.name }}</span></div>
+        <a class="small" href="{{ url_for('matching.for_report', report_id=source_report.id) }}">Dedicated match page →</a>
+      </div>
+      {% set source_report = source_report %}
+      {% include 'matching/_match_list.html' %}
+    </section>
+  {% endfor %}
+{% else %}
+  <div class="card empty-state"><span class="empty-icon" aria-hidden="true">🔎</span>
+    <h2>No matches to review</h2><p>We'll notify you in-app and by email when a likely match is found.</p>
+    <a class="btn btn-primary" href="{{ url_for('reports.new_lost') }}">Report another lost item</a>
+  </div>
+{% endif %}
+{% endblock %}

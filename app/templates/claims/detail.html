@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Claim {{ claim.reference }}{% endblock %}
+{% block page_title %}Claim · {{ claim.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="item-meta" style="margin-bottom:6px">{{ status_pill(claim.status) }}<span class="small muted">{{ claim.reference }}</span></div>
+    <h1>{{ found.title }}</h1>
+    <p class="muted">{{ found.reference }} · {{ found.category.name }} · {{ found.location.name }}</p>
+  </div>
+  <div class="btn-row">
+    {% if claim.status == 'Approved' and handover and not handover.used_at %}
+      <a class="btn btn-primary" href="{{ url_for('claims.qr_image', claim_id=claim.id) }}" target="_blank" rel="noopener">Open handover QR</a>
+    {% endif %}
+    <a class="btn btn-outline" href="{{ url_for('claims.my_claims') if not current_user.is_admin else url_for('admin.claims') }}">← Back</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Private verification evidence</h2>
+    <div class="alert alert-warning">Restricted to the claimant and administrators. Never shown publicly or in emails.</div>
+    {% for item in evidence %}
+      <div style="padding:12px 0;border-top:1px solid var(--border)">
+        <strong>{{ item.question }}</strong>
+        <p style="margin:6px 0">{{ item.answer }}</p>
+        {% if item.file_path %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('claims.proof_file', claim_id=claim.id, evidence_id=item.id) }}">View uploaded proof</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <p class="small muted">Submitted {{ claim.created_at.strftime('%d %b %Y, %H:%M') }} UTC</p>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Decision</h2>
+      {% if claim.reviewed_at %}
+        <p><strong>Reviewed:</strong> {{ claim.reviewed_at.strftime('%d %b %Y, %H:%M') }} UTC by {{ claim.reviewer.name if claim.reviewer else 'Administrator' }}</p>
+        {% if claim.decision_reason %}<p><strong>Reason:</strong> {{ claim.decision_reason }}</p>{% endif %}
+      {% else %}
+        <p class="muted">Awaiting administrator review.</p>
+      {% endif %}
+    </div>
+    {% if qr_data %}
+      <div class="card" style="text-align:center">
+        <h2>Handover QR code</h2>
+        <p class="small muted">Show this signed single-use code to a signed-in administrator. It contains no personal information and expires {{ handover.expires_at.strftime('%d %b %Y, %H:%M') }} UTC.</p>
+        <img src="data:image/png;base64,{{ qr_data|b64encode }}" alt="Signed single-use handover QR code" style="margin:0 auto;width:220px;height:220px;border:1px solid var(--border);border-radius:12px;padding:8px">
+        <p class="small"><a href="{{ handover_url }}" target="_blank" rel="noopener">Verification link</a> · <a href="{{ url_for('claims.qr_image', claim_id=claim.id) }}">Download PNG</a></p>
+      </div>
+    {% elif handover and handover.used_at %}
+      <div class="card"><div class="alert alert-success">Handover completed on {{ handover.used_at.strftime('%d %b %Y, %H:%M') }} UTC by {{ handover.confirmer.name if handover.confirmer else 'an administrator' }}. This QR code can no longer be used.</div></div>
+    {% endif %}
+    {% if claim.status in ('Pending', 'Info Requested') and not current_user.is_admin and claim.claimant_id == current_user.id %}
+      <div class="card">
+        <h2>Withdraw claim</h2>
+        <form method="post" action="{{ url_for('claims.withdraw', claim_id=claim.id) }}" data-confirm="Withdraw this ownership claim?">
+          {{ withdraw_form.hidden_tag() }}
+          {{ withdraw_form.submit(class='btn btn-outline btn-sm') }}
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

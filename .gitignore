@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+instance/
+uploads/
+backups/
+findit_export/
+*.db
+*.db-journal
+# Large local reference assets (not part of application source)
+stitch_findit_ai_campus_platform.zip
+srs_extracted.txt

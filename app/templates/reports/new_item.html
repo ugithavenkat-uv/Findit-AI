@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}{{ 'Report a Lost Item' if report_type == 'lost' else 'Report a Found Item' }}{% endblock %}
+{% block page_title %}{{ 'Report Lost Item' if report_type == 'lost' else 'Report Found Item' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Report a Lost Item' if report_type == 'lost' else 'Report a Found Item' }}</h1>
+    <p class="muted">{% if report_type == 'lost' %}A photo is optional but improves AI matching.{% else %}A clear photo is mandatory for found items.{% endif %}</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline btn-sm" href="{{ url_for('reports.new_found' if report_type == 'lost' else 'reports.new_lost') }}">Switch to {{ 'Found' if report_type == 'lost' else 'Lost' }} report</a>
+  </div>
+</div>
+
+<div class="form-layout">
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {{ form.form_token }}
+      {{ form.confirm_duplicate }}
+      <div class="form-grid">
+        {{ render_field(form.title, placeholder='e.g. Black wireless headphones') }}
+        {{ render_field(form.category_id) }}
+        {{ render_field(form.location_id) }}
+        {{ render_field(form.event_date, hint='Date the item was ' ~ ('lost' if report_type == 'lost' else 'found')) }}
+        <div class="form-group full">
+          {{ form.description.label(class='form-label required') }}
+          {{ form.description(placeholder='Describe the item, colour, brand, and visible marks. Do not include private identifiers.') }}
+          {% for error in form.description.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        {% if report_type == 'found' %}
+          {{ render_field(form.holding_place, placeholder='e.g. Library Circulation Desk') }}
+        {% endif %}
+        <div class="form-group full">
+          {{ form.photo.label(class='form-label' ~ (' required' if report_type == 'found' else '')) }}
+          {{ form.photo(accept='image/jpeg,image/png,image/webp') }}
+          <span class="hint" data-file-preview>JPEG, PNG or WebP · maximum 5 MB · EXIF/GPS metadata is removed automatically.</span>
+          {% for error in form.photo.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="form-group full">
+          {{ form.private_details.label(class='form-label') }}
+          {{ form.private_details(placeholder='e.g. serial number, contents, a unique scratch — NEVER shown publicly') }}
+          <span class="hint">Visible only to you and administrators. Used when verifying ownership.</span>
+          {% for error in form.private_details.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+      <div class="form-actions">
+        {{ form.submit(class='btn btn-primary') }}
+        <a class="btn btn-outline" href="{{ url_for('reports.dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <aside class="card">
+    <h2>Privacy &amp; matching</h2>
+    <ul class="small muted" style="padding-left:18px">
+      <li>Private identifying details are never shown in public listings, matches or emails.</li>
+      <li>Photos of ID cards and wallets are hidden publicly until an administrator reviews them.</li>
+      <li>MobileNetV2 and Sentence Transformers suggest up to five likely matches — human verification is always required.</li>
+      <li>Reports expire after {{ config['REPORT_EXPIRY_DAYS'] }} days with a reminder {{ config['EXPIRY_REMINDER_DAYS'] }} days before.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

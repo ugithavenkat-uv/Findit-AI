@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Claim review{% endblock %}
+{% block page_title %}Claim Review{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Ownership claims</h1><p class="muted">Compare private answers and proof before approving ownership.</p></div>
+  <div class="btn-row">
+    <a class="btn {{ 'btn-primary' if status == 'Active' else 'btn-outline' }} btn-sm" href="{{ url_for('admin.claims', status='Active') }}">Active</a>
+    <a class="btn {{ 'btn-primary' if status == 'Approved' else 'btn-outline' }} btn-sm" href="{{ url_for('admin.claims', status='Approved') }}">Approved</a>
+    <a class="btn {{ 'btn-primary' if status == 'Rejected' else 'btn-outline' }} btn-sm" href="{{ url_for('admin.claims', status='Rejected') }}">Rejected</a>
+    <a class="btn {{ 'btn-primary' if status == 'All' else 'btn-outline' }} btn-sm" href="{{ url_for('admin.claims', status='All') }}">All</a>
+  </div>
+</div>
+<div class="card">
+  {% if claims %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Reference</th><th>Found item</th><th>Claimant</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for claim in claims %}
+          <tr>
+            <td>{{ claim.reference }}</td>
+            <td>{{ claim.found_report.title }} <span class="small muted">({{ claim.found_report.reference }})</span></td>
+            <td>{{ claim.claimant.name }} <span class="small muted">({{ claim.claimant.student_id or '—' }})</span></td>
+            <td>{{ claim.created_at.strftime('%d %b %Y') }}</td>
+            <td>{{ status_pill(claim.status) }}</td>
+            <td><a class="btn btn-primary btn-sm" href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}">Review</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state"><span class="empty-icon" aria-hidden="true">✅</span><p>No claims in this view.</p></div>{% endif %}
+</div>
+{% endblock %}

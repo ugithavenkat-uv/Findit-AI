@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Review {{ claim.reference }}{% endblock %}
+{% block page_title %}Review Claim · {{ claim.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="item-meta" style="margin-bottom:6px">{{ status_pill(claim.status) }}<span class="small muted">{{ claim.reference }}</span></div>
+    <h1>{{ claim.found_report.title }}</h1>
+    <p class="muted">Found report {{ claim.found_report.reference }} · Claimant {{ claim.claimant.name }} ({{ claim.claimant.student_id or '—' }})</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('admin.claims', status='Active') }}">← All claims</a>
+</div>
+<div class="grid grid-2">
+  <div>
+    <div class="card">
+      <h2>Claimant's private answers</h2>
+      <div class="alert alert-warning">Confidential — compare with the finder's private details. Never include these answers in emails or logs.</div>
+      {% for item in evidence %}
+        <div style="padding:10px 0;border-top:1px solid var(--border)">
+          <strong>{{ item.question }}</strong>
+          <p>{{ item.answer }}</p>
+          {% if item.file_path %}
+            <a class="btn btn-outline btn-sm" href="{{ url_for('claims.proof_file', claim_id=claim.id, evidence_id=item.id) }}">Open ownership proof</a>
+          {% else %}<span class="small muted">No proof file uploaded.</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <h2>Finder's private identifying details</h2>
+      <div class="alert alert-info">{{ claim.found_report.private_details or 'None provided by the finder.' }}</div>
+      <p class="small muted">Finder: {{ claim.found_report.owner.name }} ({{ claim.found_report.owner.student_id or '—' }})</p>
+      <p class="small"><a href="{{ url_for('admin.report_detail', report_id=claim.found_report.id) }}">Open found report →</a></p>
+    </div>
+  </div>
+  <div>
+    {% if claim.status in ('Pending', 'Info Requested') %}
+      <div class="card">
+        <h2>Record decision</h2>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <input type="hidden" name="decision_submit" value="1">
+          <div class="form-group">{{ form.decision.label(class='form-label required') }}{{ form.decision }}
+            {% for error in form.decision.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+          <div class="form-group">{{ form.reason.label(class='form-label') }}{{ form.reason(placeholder='Required for rejection or requesting information') }}
+            {% for error in form.reason.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>
+          <button type="submit" class="btn btn-primary" data-confirm="Submit this ownership decision?">Submit decision</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="card">
+        <h2>Decision</h2>
+        <p><strong>{{ claim.status }}</strong>{% if claim.reviewed_at %} on {{ claim.reviewed_at.strftime('%d %b %Y, %H:%M') }} UTC by {{ claim.reviewer.name if claim.reviewer else 'Administrator' }}{% endif %}</p>
+        {% if claim.decision_reason %}<p>{{ claim.decision_reason }}</p>{% endif %}
+      </div>
+    {% endif %}
+    {% if handover %}
+      <div class="card">
+        <h2>Handover QR code</h2>
+        <p class="small muted">{% if handover.used_at %}Used on {{ handover.used_at.strftime('%d %b %Y, %H:%M') }} UTC{% else %}Valid until {{ handover.expires_at.strftime('%d %b %Y, %H:%M') }} UTC · single-use · no PII{% endif %}</p>
+        {% if claim.status == 'Approved' and not handover.used_at %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('claims.qr_image', claim_id=claim.id) }}" target="_blank" rel="noopener">View QR code</a>
+          <a class="btn btn-outline btn-sm" href="{{ url_for('claims.detail', claim_id=claim.id) }}">Claimant view</a>
+          <form method="post" action="{{ url_for('claims.reissue_handover', claim_id=claim.id) }}" style="margin-top:10px" data-confirm="Reissue QR code? The previous code will stop working.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm">Reissue QR code</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

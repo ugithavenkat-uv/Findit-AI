@@ -1,0 +1,16 @@
+{% extends "public_base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head"><h1>Reset your password</h1><p class="muted small">We'll email you a link valid for 30 minutes.</p></div>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.email, type='email', placeholder='you@campus.edu') }}
+      {{ form.submit(class='btn btn-primary btn-block') }}
+    </form>
+    <p class="small" style="text-align:center;margin-top:16px"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+  </div>
+</div>
+{% endblock %}

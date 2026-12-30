@@ -1,0 +1,46 @@
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <a class="brand" href="{{ url_for('reports.index') }}">
+    <span class="brand-mark" aria-hidden="true">🔎</span>
+    <span class="brand-name">FindIt <strong>AI</strong></span>
+  </a>
+  {% if current_user.is_authenticated %}
+    <nav class="nav-group">
+      <span class="nav-heading">{% if current_user.is_admin %}Administration{% else %}Student Portal{% endif %}</span>
+      {% if current_user.is_admin %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><span aria-hidden="true">▦</span> Admin Dashboard</a>
+        <a class="nav-link {{ 'active' if request.endpoint in ['admin.students', 'admin.student_detail'] }}" href="{{ url_for('admin.students') }}"><span aria-hidden="true">👥</span> Students</a>
+        <a class="nav-link {{ 'active' if request.endpoint in ['admin.reports', 'admin.report_detail'] }}" href="{{ url_for('admin.reports') }}"><span aria-hidden="true">📋</span> Reports</a>
+        <a class="nav-link {{ 'active' if request.endpoint in ['admin.claims', 'admin.claim_detail'] }}" href="{{ url_for('admin.claims') }}"><span aria-hidden="true">✅</span> Claim Review</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.lookups' }}" href="{{ url_for('admin.lookups') }}"><span aria-hidden="true">🏷️</span> Categories &amp; Locations</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.matches' }}" href="{{ url_for('admin.matches') }}"><span aria-hidden="true">✨</span> Matches &amp; Duplicates</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.recovered' }}" href="{{ url_for('admin.recovered') }}"><span aria-hidden="true">🎁</span> Recovered Items</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.analytics' }}" href="{{ url_for('admin.analytics') }}"><span aria-hidden="true">📊</span> Analytics</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.audit' }}" href="{{ url_for('admin.audit') }}"><span aria-hidden="true">🗃️</span> Audit Log</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'admin.archive' }}" href="{{ url_for('admin.archive') }}"><span aria-hidden="true">📦</span> Archive</a>
+      {% else %}
+        <a class="nav-link {{ 'active' if request.endpoint == 'reports.dashboard' }}" href="{{ url_for('reports.dashboard') }}"><span aria-hidden="true">▦</span> Dashboard</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'reports.new_lost' }}" href="{{ url_for('reports.new_lost') }}"><span aria-hidden="true">🔍</span> Report Lost Item</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'reports.new_found' }}" href="{{ url_for('reports.new_found') }}"><span aria-hidden="true">📦</span> Report Found Item</a>
+        <a class="nav-link {{ 'active' if request.endpoint in ['reports.items', 'reports.item_detail'] }}" href="{{ url_for('reports.items') }}"><span aria-hidden="true">🗂️</span> Browse Items</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'matching.index' }}" href="{{ url_for('matching.index') }}"><span aria-hidden="true">✨</span> AI Matches</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'claims.my_claims' }}" href="{{ url_for('claims.my_claims') }}"><span aria-hidden="true">📝</span> My Claims</a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'chatbot.index' }}" href="{{ url_for('chatbot.index') }}"><span aria-hidden="true">💬</span> Ask FindIt</a>
+      {% endif %}
+      <a class="nav-link {{ 'active' if request.endpoint == 'notifications.index' }}" href="{{ url_for('notifications.index') }}"><span aria-hidden="true">🔔</span> Notifications {% if unread_notifications %}<span class="nav-badge">{{ unread_notifications }}</span>{% endif %}</a>
+      <a class="nav-link {{ 'active' if request.endpoint == 'auth.profile' }}" href="{{ url_for('auth.profile') }}"><span aria-hidden="true">👤</span> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar">{{ current_user.name[:2]|upper }}</div>
+      <div class="sidebar-user">
+        <strong>{{ current_user.name }}</strong>
+        <small>{{ current_user.student_id or current_user.department or 'Administrator' }}</small>
+      </div>
+    </div>
+  {% else %}
+    <nav class="nav-group">
+      <a class="nav-link" href="{{ url_for('reports.index') }}"><span aria-hidden="true">🏠</span> Home</a>
+      <a class="nav-link" href="{{ url_for('auth.login') }}"><span aria-hidden="true">🔐</span> Sign In</a>
+      <a class="nav-link" href="{{ url_for('auth.register') }}"><span aria-hidden="true">✍️</span> Student Register</a>
+    </nav>
+  {% endif %}
+</aside>

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block page_title %}Something went wrong{% endblock %}
+{% block content %}
+<div class="card empty-state" style="max-width:560px;margin:40px auto">
+  <span class="empty-icon" aria-hidden="true">🛠️</span>
+  <h1>Something went wrong</h1>
+  <p class="muted">We couldn't complete your request. The issue has been logged; please try again shortly.</p>
+  <a class="btn btn-primary" href="{{ url_for('reports.index') }}">Return home</a>
+</div>
+{% endblock %}

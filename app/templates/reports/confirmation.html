@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill, score_badge %}
+{% block title %}Report submitted{% endblock %}
+{% block page_title %}Report confirmation{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <div class="alert alert-success"><div class="notice-title">Report saved successfully</div>
+    Your reference number is <strong>{{ report.reference }}</strong>. Keep it for tracking and handover.</div>
+  <div class="grid grid-2">
+    <div><span class="small muted">Item</span><br><strong>{{ report.title }}</strong></div>
+    <div><span class="small muted">Type / Status</span><br>{{ report.type|capitalize }} · {{ status_pill(report.status) }}</div>
+    <div><span class="small muted">Category</span><br>{{ report.category.name }}</div>
+    <div><span class="small muted">Location</span><br>{{ report.location.name }}</div>
+    <div><span class="small muted">Date</span><br>{{ report.event_date.strftime('%d %b %Y') }}</div>
+    <div><span class="small muted">AI indexing</span><br>{{ status_pill('Ready' if report.ai_status == 'ready' else 'Failed') }}</div>
+  </div>
+  {% if report.photo_hidden %}
+    <p class="alert alert-info" style="margin-top:16px">Photo hidden for privacy (sensitive category) — only administrators can review it.</p>
+  {% endif %}
+  {% if report.ai_status == 'failed' %}
+    <p class="alert alert-warning" style="margin-top:16px">AI processing could not run right now. Your report is safe and will be indexed automatically on the next scheduled retry.</p>
+  {% endif %}
+  {% if matches %}
+    <h2 style="margin-top:24px">Suggested matches (top {{ matches|length }})</h2>
+    <p class="small muted">AI scores are suggestions only, not proof of ownership.</p>
+    {% for match in matches %}
+      {% set other = match.found_report if match.lost_report_id == report.id else match.lost_report %}
+      <div class="match-card">
+        <div><strong>{{ other.title }}</strong><div class="small muted">{{ other.reference }} · {{ other.location.name }} · {{ other.event_date.strftime('%d %b %Y') }}</div></div>
+        <div>{{ score_badge(match.score) }}</div>
+        {% if other.claimable %}<a class="btn btn-primary btn-sm" href="{{ url_for('claims.new_claim', report_id=other.id) }}">Claim</a>{% endif %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('reports.item_detail', report_id=other.id) }}">View details</a>
+      </div>
+    {% endfor %}
+  {% endif %}
+  <div class="btn-row" style="margin-top:20px">
+    <a class="btn btn-primary" href="{{ url_for('reports.dashboard') }}">Go to dashboard</a>
+    <a class="btn btn-outline" href="{{ url_for('matching.index') }}">Review AI Matches</a>
+  </div>
+</div>
+{% endblock %}

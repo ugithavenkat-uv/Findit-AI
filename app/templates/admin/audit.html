@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block page_title %}Audit Log (Append-Only){% endblock %}
+{% block content %}
+<div class="alert alert-info">Every administrative change is recorded here. The audit log cannot be edited or deleted through the application or database triggers.</div>
+<div class="card">
+  {% if logs %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Date &amp; time (UTC)</th><th>Administrator</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr><td>{{ log.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td>{{ log.admin.name if log.admin else 'System' }}</td>
+            <td><span class="pill pill-matched">{{ log.action }}</span></td>
+            <td>{{ log.target_type }} #{{ log.target_id or '—' }}</td>
+            <td class="small muted">{{ log.details or '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No administrative changes recorded yet.</div>{% endif %}
+</div>
+{% endblock %}

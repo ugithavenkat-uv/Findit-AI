@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Admin dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Administrator dashboard</h1><p class="muted">Live campus lost &amp; found overview from the database.</p></div>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('admin.claims', status='Active') }}">Review pending claims</a><a class="btn btn-outline" href="{{ url_for('admin.analytics') }}">Analytics</a></div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><span class="stat-label">Total Lost Items</span><span class="stat-value">{{ total_lost }}</span><span class="stat-hint">Open &amp; closed</span></div>
+  <div class="stat-card"><span class="stat-label">Total Found Items</span><span class="stat-value">{{ total_found }}</span><span class="stat-hint">Reported on campus</span></div>
+  <div class="stat-card accent"><span class="stat-label">Total Matched Items</span><span class="stat-value">{{ total_matched }}</span><span class="stat-hint">Above {{ config['MATCH_THRESHOLD'] }} threshold</span></div>
+  <div class="stat-card"><span class="stat-label">Pending Claims</span><span class="stat-value">{{ pending_claims }}</span><span class="stat-hint">Awaiting decision</span></div>
+  <div class="stat-card"><span class="stat-label">Returned Items</span><span class="stat-value">{{ returned_items }}</span><span class="stat-hint">{{ recovery_rate }}% recovery rate</span></div>
+  <div class="stat-card"><span class="stat-label">Active Students</span><span class="stat-value">{{ active_students }}</span><span class="stat-hint">{{ total_reports }} total reports</span></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <div class="section-head" style="margin:0 0 12px"><h2>Recent claims</h2><a class="small" href="{{ url_for('admin.claims', status='Active') }}">All claims →</a></div>
+    {% if recent_claims %}
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Reference</th><th>Item</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for claim in recent_claims %}
+            <tr><td>{{ claim.reference }}</td><td>{{ claim.found_report.title }}</td><td>{{ status_pill(claim.status) }}</td>
+              <td><a class="btn btn-outline btn-sm" href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}">Review</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<div class="empty-state">No claims submitted yet.</div>{% endif %}
+  </section>
+  <section class="card">
+    <div class="section-head" style="margin:0 0 12px"><h2>Recent reports</h2><a class="small" href="{{ url_for('admin.reports') }}">All reports →</a></div>
+    {% if recent_reports %}
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Reference</th><th>Item</th><th>Type</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for report in recent_reports %}
+            <tr><td><a href="{{ url_for('admin.report_detail', report_id=report.id) }}">{{ report.reference }}</a></td>
+              <td>{{ report.title }}</td><td>{{ report.type|capitalize }}</td><td>{{ status_pill(report.status) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<div class="empty-state">No reports yet.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

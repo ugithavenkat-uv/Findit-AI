@@ -1,0 +1,12 @@
+{% macro render_field(field, placeholder='', hint='') %}
+<div class="form-group">
+  {{ field.label(class='form-label' ~ (' required' if field.flags.required else '')) }}
+  {{ field(class='', placeholder=placeholder, **kwargs) }}
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+  {% if field.errors %}
+    <ul class="error-list" aria-live="polite">
+      {% for error in field.errors %}<li class="field-error">{{ error }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endmacro %}

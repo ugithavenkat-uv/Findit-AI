@@ -1,0 +1,259 @@
+# FindIt AI — Local Network & Render Deployment Guide (Windows)
+
+This guide covers fixing Browse Items, running on your laptop + Android phone over Wi‑Fi/hotspot, and deploying publicly with HTTPS on Render while keeping SQLite and images on persistent storage.
+
+> **Important:** Local development data and Render production data are **separate databases by default**. They do not sync automatically. Use `scripts\migrate_data.py` (Section 11) to copy your local data to Render once.
+
+---
+
+## 1. What caused the Browse Items error and how it was fixed
+
+**Symptom:** `/items` returned HTTP 500 (`Internal Server Error`) while other pages worked.
+
+**Root cause:** `app/templates/reports/items.html` imported the `item_card` macro from `app/templates/partials/_macros.html`. Inside that macro, `current_user` (provided by Flask‑Login's context processor) was referenced. Jinja macros imported with `{% from ... import ... %}` do not automatically receive that variable, so rendering raised:
+
+```
+jinja2.exceptions.UndefinedError: 'current_user' is undefined
+```
+
+**Fix (complete, in `app/templates/partials/_macros.html` and `app/templates/reports/items.html`):**
+
+```jinja
+{# _macros.html #}
+{% macro item_card(report, viewer) %}
+...
+{% if viewer.is_authenticated and not viewer.is_admin and report.claimable and viewer.id != report.user_id %}
+  <a class="btn btn-primary btn-sm" href="{{ url_for('claims.new_claim', report_id=report.id) }}">Claim</a>
+{% endif %}
+{% endmacro %}
+
+{# items.html #}
+{% from "partials/_macros.html" import item_card %}
+...
+{% for report in pagination.items %}{{ item_card(report, current_user) }}{% endfor %}
+```
+
+The viewer is now passed explicitly as an argument — no hidden template context assumptions. Two additional 500s discovered during verification were also fixed:
+- `app/templates/chatbot/index.html`: `result.items` (dict method) → `result['items']`.
+- `app/admin/routes.py`: missing `current_app` import used by `/admin/matches`.
+
+**Verify locally:** sign in as a student, open Browse Items, switch between Lost/Found, filter by category, location, date, sort, paginate, and click a photo + View details. All should return HTTP 200.
+
+---
+
+## 2. Local testing on your laptop
+
+```powershell
+cd "C:\Users\ASUS\OneDrive\Desktop\New folder"
+.\.venv\Scripts\Activate.ps1
+python run.py
+```
+
+`run.py` now binds **`0.0.0.0:5000`** by default (overridable with `HOST` and `PORT` environment variables). Flask prints:
+
+```
+Running on all addresses (0.0.0.0)
+Running on http://127.0.0.1:5000
+Running on http://10.187.94.157:5000
+```
+
+Laptop: **http://127.0.0.1:5000**
+Health check: **http://127.0.0.1:5000/health** → `{"ai_ready": true, "database": "connected", "status": "ok"}`
+
+Demo accounts (created by `flask --app run seed-demo`):
+- Student: `aarav@campus.edu` / `DemoPass12345!`
+- Admin: `admin@campus.edu` / `AdminPass12345!` at `/admin/login`
+
+---
+
+## 3. Find your laptop IPv4 address (`ipconfig`)
+
+1. Connect your laptop and Android phone to the **same Wi‑Fi network** (or turn on a Windows Mobile Hotspot on the laptop and connect the phone to it).
+2. Press `Win + R`, type `cmd`, press Enter.
+3. Run:
+   ```cmd
+   ipconfig
+   ```
+4. Look for the active adapter (e.g. `Wireless LAN adapter Wi‑Fi` or `Mobile Broadband` / `Local Area Connection`) and note **`IPv4 Address`**, for example `192.168.1.25` or `10.187.94.157`.
+   - Ignore `127.0.0.1` (loopback) and `169.254.x.x` (APIPA, no valid network).
+   - In the current environment `ipconfig` reports `10.187.94.157`, so the LAN URL is **http://10.187.94.157:5000** while that adapter is active.
+
+### Windows Firewall (allow private network access)
+
+First time you start `python run.py` on `0.0.0.0`, Windows may show a Firewall prompt:
+- Choose **Private networks** (never Public) and tick **Allow access**.
+
+If you missed the prompt or phone still cannot connect:
+1. Open **Windows Security → Firewall & network protection → Allow an app through firewall**.
+2. Click **Change settings** (Administrator), find **Python** (or `python.exe`), and tick **Private**.
+3. Or add an inbound rule via PowerShell as Administrator:
+   ```powershell
+   New-NetFirewallRule -DisplayName "FindIt AI Dev 5000" -Direction Inbound -LocalPort 5000 -Protocol TCP -Action Allow -Profile Private
+   ```
+4. Ensure your Wi‑Fi network profile is set to **Private** (Windows Settings → Network & internet → Wi‑Fi → Properties → Network profile type: Private). Public profile blocks LAN requests.
+
+---
+
+## 4. Test from Android phone
+
+1. Phone on same Wi‑Fi / laptop hotspot.
+2. Open Chrome on Android: **http://<YOUR_IPV4>:5000** (e.g. `http://10.187.94.157:5000`).
+3. Sign in with a demo student account and test: Dashboard, Browse Items (including images), Report Lost/Found, AI Matches, My Claims, Notifications, Ask FindIt chatbot.
+4. Sign out and test `/admin/login` with the admin account.
+
+**Static files & images:** all URLs (`/static/css/style.css`, `/reports/<id>/photo`) are relative paths generated by `url_for()`, so they automatically use the laptop IP — no `127.0.0.1` is hardcoded in the app. Sessions use signed cookies scoped to the host you opened, so phone and laptop sessions are independent and work correctly.
+
+**QR code links on local network:** QR codes need an absolute URL. Set `APP_BASE_URL=http://<YOUR_IPV4>:5000` in `.env` and restart `python run.py` before testing QR scans from the phone. For production set `APP_BASE_URL=https://<your-render-url>.onrender.com`.
+
+---
+
+## 5. Create a Git repository
+
+Install Git for Windows (https://git-scm.com/download/win), then in VS Code terminal:
+
+```powershell
+cd "C:\Users\ASUS\OneDrive\Desktop\New folder"
+git init
+git config user.name "Your Name"
+git config user.email "you@example.com"
+
+# .gitignore already excludes .env, .venv, instance/, uploads/, backups/
+git add .
+git status
+git commit -m "FindIt AI: complete Flask + SQLite + MobileNetV2 application"
+```
+
+Create a new empty repository on **GitHub** (or GitLab), then:
+
+```powershell
+git remote add origin https://github.com/<YOUR_USER>/findit-ai.git
+git branch -M main
+git push -u origin main
+```
+
+**Check before pushing:** never commit `.env`, `instance/findit.db`, or `uploads/` (`.gitignore` handles this). Run `git check-ignore -v .env` to confirm.
+
+---
+
+## 6. Create the Render Web Service with persistent disk
+
+1. Sign in at https://dashboard.render.com → **New + → Web Service** → connect your GitHub repo.
+2. Choose **Python** runtime, **Starter** plan (paid plans support Persistent Disks), region near you.
+3. **Add a Persistent Disk** (under the service settings / creation form):
+   - Name: `findit-data`
+   - Mount Path: `/data`
+   - Size: `1 GB` (increase as photos accumulate)
+4. Build command:
+   ```bash
+   pip install --upgrade pip && pip install -r requirements.txt && FLASK_CONFIG=production python -c "from app.ai.engine import AIEngine; from config import ProductionConfig; e=AIEngine(ProductionConfig); e.load(); print('AI ready:', e.matching_ready)"
+   ```
+   This pre-downloads MobileNetV2 + `all-MiniLM-L6-v2` during build so startup is fast.
+5. Start command:
+   ```bash
+   gunicorn --config gunicorn.conf.py run:app
+   ```
+   (`run.py` exports `app = create_app()`. `gunicorn.conf.py` binds `0.0.0.0:$PORT`, uses 1 worker × 4 threads and `preload_app=True` so AI models load once, not per request.)
+6. Health Check Path: `/health`
+
+Alternatively, `render.yaml` in the repo defines the same service + disk as a Blueprint.
+
+---
+
+## 7. Environment variables on Render (Environment tab)
+
+| Key | Value | Notes |
+|---|---|---|
+| `FLASK_CONFIG` | `production` | Enforces secure cookies, disables debug |
+| `SECRET_KEY` | *(generated: 64 hex chars)* | `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `QR_SIGNING_KEY` | *(different 64 hex chars)* | Signs handover QR tokens |
+| `DATABASE_PATH` | `/data/findit.db` | On persistent disk |
+| `UPLOAD_ROOT` | `/data/uploads` | On persistent disk |
+| `BACKUP_DIR` | `/data/backups` | On persistent disk |
+| `APP_BASE_URL` | `https://<your-service>.onrender.com` | Update after first deploy |
+| `SESSION_COOKIE_SECURE` | `true` | HTTPS-only cookies |
+| `LOAD_AI_MODELS` | `true` | Loads MobileNetV2 + Sentence Transformer once |
+| `NOTIFICATIONS_EMAIL_ENABLED` | `false` (or configure SMTP) | Optional |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | *(your SMTP)* | Optional; failures are logged without cancelling actions |
+
+Never paste real secrets into chat or commit them to Git. Render can auto-generate `SECRET_KEY`/`QR_SIGNING_KEY`.
+
+---
+
+## 8. Deploy, create admin, and test public HTTPS
+
+1. Click **Deploy**. Watch build logs for `AI ready: True`.
+2. Open **https://<your-service>.onrender.com/health** → expect `{"status":"ok","database":"connected","ai_ready":true}`.
+   - On the free plan, the service sleeps after inactivity and the first request may take ~1–2 minutes to wake and load AI models.
+3. Open **Render Shell** for your service and create the administrator (never through public registration):
+   ```bash
+   export ADMIN_NAME="Campus Admin"
+   export ADMIN_EMAIL="admin@campus.edu"
+   export ADMIN_PASSWORD="ChooseAStrongAdminPassword!"
+   flask --app run create-admin
+   unset ADMIN_PASSWORD
+   ```
+   On first start, `create_app()` automatically applies `001_initial_schema.sql` and seeds categories/locations to `/data/findit.db` — no schema changes or destructive resets.
+4. Test from a **separate network** (Android phone on mobile data, not the laptop Wi‑Fi):
+   - `/` landing page, `/register`, `/login`, `/dashboard`, `/items` (Browse Items with filters/images), `/matches`, `/claims`, `/notifications`, `/chatbot`
+   - `/admin/login` → all admin pages including `/admin/analytics` and `/admin/matches`
+   - Report a lost item and a found item with a photo → verify a genuine AI match is produced and a notification appears.
+
+---
+
+## 9. Application restart & persistence verification
+
+1. In Render Dashboard → **Manual Deploy → Restart** (or redeploy a new commit).
+2. Confirm previously created students, reports, matches, claims and uploaded photos still exist (`/items`, `/admin/analytics`, `/reports/<id>/photo`).
+3. Because `/data` is a persistent disk, redeployments preserve `/data/findit.db` and `/data/uploads`. The code container is rebuilt; the disk is not.
+
+---
+
+## 10. Database backup and restoration
+
+Automated safe backup (uses SQLite's online backup API + copies uploads together):
+```powershell
+# Local
+flask --app run tasks --job backup
+# Render Shell
+flask --app run tasks --job backup
+```
+Files land in `BACKUP_DIR\<UTC timestamp>\findit.db` + `uploads\`.
+
+To restore: stop the app, copy the backup `findit.db` over the target database and `uploads/` over the target upload folder, then restart and verify `/health` and `/admin/analytics`. Windows Task Scheduler can run `flask --app run tasks --job all` daily for reminders, retries, archiving and backups.
+
+---
+
+## 11. Moving your existing local data to Render (one-time, separate DBs)
+
+Local and production databases are separate by design. To copy your current local SQLite + photos:
+
+```powershell
+# 1. Export a consistent snapshot on your laptop (app may be running)
+python scripts\migrate_data.py export --db instance\findit.db --uploads uploads --out findit_export
+
+# 2. Upload the generated findit_export\<timestamp> folder to Render using Render Shell / SCP, e.g. into /tmp/findit_export
+
+# 3. In Render Shell, import into the persistent disk (only if /data/findit.db has no reports)
+python scripts\migrate_data.py import --archive /tmp/findit_export/<timestamp> --db /data/findit.db --uploads /data/uploads --yes
+```
+
+If `/data/findit.db` already contains reports, the script **refuses to overwrite** unless you take a backup and explicitly pass `--replace`. No destructive change happens without your approval.
+
+---
+
+## 12. Updating the deployed application
+
+```powershell
+git add .
+git commit -m "Describe your change"
+git push origin main
+```
+Render auto-deploys `main` using the same build/start commands and keeps the `/data` disk intact. After deployment, re-check `/health` and Browse Items on your phone.
+
+---
+
+## 13. Deployment status (honest disclosure)
+
+All code, configuration files (`gunicorn.conf.py`, `Procfile`, `render.yaml`, `runtime.txt`, `.env.example`, `DEPLOYMENT.md`), health check, persistent-path configuration, safe migration script, tests and local network serving are **implemented and tested locally**.
+
+The **public Render HTTPS deployment itself has NOT been performed** from this environment — that requires your Render account, GitHub repository, billing/persistent disk selection and secret values. Therefore no public URL is claimed here. Follow Sections 5–8 to deploy; once deployed, test the public URL from a separate network as described.

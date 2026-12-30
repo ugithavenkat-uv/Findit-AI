@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Manage students{% endblock %}
+{% block page_title %}Manage Students{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Students</h1><p class="muted">View and deactivate/reactivate campus accounts.</p></div></div>
+<div class="card" style="margin-bottom:18px">
+  <form method="get" action="{{ url_for('admin.students') }}" class="btn-row">
+    {{ form.q(placeholder='Search name, email or student ID', style='max-width:340px') }}
+    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.students') }}">Clear</a>
+  </form>
+</div>
+<div class="card">
+  {% if students %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Student ID</th><th>Department</th><th>Status</th><th>Joined</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for student in students %}
+          <tr>
+            <td><strong>{{ student.name }}</strong></td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.student_id or '—' }}</td>
+            <td>{{ student.department or '—' }}</td>
+            <td><span class="pill {{ 'pill-found' if student.is_active else 'pill-closed' }}">{{ 'Active' if student.is_active else 'Deactivated' }}</span></td>
+            <td>{{ student.created_at.strftime('%d %b %Y') }}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin.toggle_student', user_id=student.id) }}" data-confirm="{{ 'Deactivate' if student.is_active else 'Reactivate' }} {{ student.name }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn {{ 'btn-outline' if student.is_active else 'btn-primary' }} btn-sm">{{ 'Deactivate' if student.is_active else 'Reactivate' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No students found.</div>{% endif %}
+</div>
+{% endblock %}

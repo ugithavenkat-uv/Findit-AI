@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Matches for {{ report.reference }}{% endblock %}
+{% block page_title %}Matches · {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Matches for {{ report.title }}</h1><p class="muted">{{ report.reference }} · {{ report.type|capitalize }} · {{ report.location.name }}</p></div>
+  <a class="btn btn-outline" href="{{ url_for('matching.index') }}">← All matches</a>
+</div>
+<div class="alert alert-info"><div class="notice-title">AI similarity is only a suggestion, not proof of ownership.</div>
+  Review the item details and submit a claim with private verification answers if it is yours.</div>
+<div class="card">{% include 'matching/_match_list.html' %}</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Verify handover{% endblock %}
+{% block page_title %}QR Handover Verification{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <h1>Verify handover by QR</h1>
+  {% if error %}
+    <div class="alert alert-danger"><div class="notice-title">QR code rejected</div>{{ error }}</div>
+    <p class="small muted">Ask the claimant to show a current QR code, or issue a new one from the approved claim page.</p>
+    <a class="btn btn-outline" href="{{ url_for('admin.claims') }}">Back to claims</a>
+  {% else %}
+    <div class="alert alert-info">Confirm the claimant's college ID before completing the handover. This QR code is signed, single-use and contains no personal data.</div>
+    <dl class="grid grid-2">
+      <div><dt class="muted small">Claim</dt><dd><strong>{{ claim.reference }}</strong></dd></div>
+      <div><dt class="muted small">Found item</dt><dd><strong>{{ found.title }}</strong> ({{ found.reference }})</dd></div>
+      <div><dt class="muted small">Claimant</dt><dd>{{ claim.claimant.name }} · {{ claim.claimant.student_id or '—' }}</dd></div>
+      <div><dt class="muted small">QR expires</dt><dd>{{ handover.expires_at.strftime('%d %b %Y, %H:%M') }} UTC</dd></div>
+    </dl>
+    <form method="post" data-confirm="Confirm that you have checked the claimant's college ID and handed over {{ found.title }}?">
+      {{ form.hidden_tag() }}
+      <button type="submit" class="btn btn-success">Confirm handover &amp; mark Returned</button>
+      <a class="btn btn-outline" href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}">Cancel</a>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

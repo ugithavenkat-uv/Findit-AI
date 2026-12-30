@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import score_badge %}
+{% block title %}Match &amp; duplicate reports{% endblock %}
+{% block page_title %}AI Matches &amp; Possible Duplicates{% endblock %}
+{% block content %}
+<div class="alert alert-info">Showing AI matches at or above the configured threshold of {{ (threshold*100)|round|int }}%. Scores are suggestions, not proof of ownership.</div>
+<section class="card">
+  <h2>Suggested matches ({{ matches|length }})</h2>
+  {% if matches %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Score</th><th>Lost report</th><th>Found report</th><th>Signals (I / T / C / L)</th></tr></thead>
+      <tbody>
+        {% for m in matches %}
+          <tr>
+            <td>{{ score_badge(m.score) }}</td>
+            <td><a href="{{ url_for('admin.report_detail', report_id=m.lost_report_id) }}">{{ m.lost_report.reference }} · {{ m.lost_report.title }}</a></td>
+            <td><a href="{{ url_for('admin.report_detail', report_id=m.found_report_id) }}">{{ m.found_report.reference }} · {{ m.found_report.title }}</a></td>
+            <td class="small muted">{{ (m.image_score*100)|round|int if m.image_score is not none else 'n/a' }}% / {{ (m.text_score*100)|round|int }}% / {{ (m.category_score*100)|round|int }}% / {{ (m.location_score*100)|round|int }}%</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No qualifying AI matches yet.</div>{% endif %}
+</section>
+<section class="card" style="margin-top:18px">
+  <h2>Possible duplicate reports ({{ duplicates|length }})</h2>
+  <p class="small muted">Same-type open reports with near-identical text embeddings.</p>
+  {% if duplicates %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Text similarity</th><th>Report A</th><th>Report B</th></tr></thead>
+      <tbody>
+        {% for a, b, sim in duplicates %}
+          <tr><td>{{ (sim*100)|round|int }}%</td>
+            <td><a href="{{ url_for('admin.report_detail', report_id=a.id) }}">{{ a.reference }} · {{ a.title }}</a></td>
+            <td><a href="{{ url_for('admin.report_detail', report_id=b.id) }}">{{ b.reference }} · {{ b.title }}</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No possible duplicates detected.</div>{% endif %}
+</section>
+{% endblock %}

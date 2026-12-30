@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}File too large{% endblock %}
+{% block page_title %}File too large{% endblock %}
+{% block content %}
+<div class="card empty-state" style="max-width:560px;margin:40px auto">
+  <span class="empty-icon" aria-hidden="true">📁</span>
+  <h1>Upload is too large</h1>
+  <p class="muted">Images must be JPEG, PNG or WebP and no larger than 5 MB.</p>
+  <a class="btn btn-primary" href="{{ url_for('reports.dashboard') }}">Back to dashboard</a>
+</div>
+{% endblock %}

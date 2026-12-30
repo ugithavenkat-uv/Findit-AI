@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}Claim ownership{% endblock %}
+{% block page_title %}Submit ownership claim · {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <div class="card">
+    <h1>Claim ownership of {{ report.title }}</h1>
+    <p class="muted small">{{ report.reference }} · {{ report.category.name }} · {{ report.location.name }} · {{ report.event_date.strftime('%d %b %Y') }}</p>
+    <div class="alert alert-info">Your answer and proof are private — visible only to you and administrators. AI similarity alone never proves ownership.</div>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {{ form.question }}
+      <div class="form-group">
+        <label class="form-label required" for="answer">Private verification question</label>
+        <div class="alert alert-warning" style="margin-bottom:8px">{{ question }}</div>
+        {{ form.answer(placeholder='Describe the hidden detail accurately…') }}
+        {% for error in form.answer.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      {{ render_field(form.proof, hint='Optional: bill, earlier photo, or proof of a unique mark. Images (JPEG/PNG/WebP) or PDF, under 5 MB.') }}
+      <div class="form-group">
+        <label class="checkbox-row">{{ form.declaration }}<span>I declare that this item belongs to me and the details above are accurate.</span></label>
+        {% for error in form.declaration.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="form-actions">
+        {{ form.submit(class='btn btn-primary') }}
+        <a class="btn btn-outline" href="{{ url_for('reports.item_detail', report_id=report.id) }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <aside class="card">
+    <h2>How verification works</h2>
+    <ol class="small muted" style="padding-left:18px">
+      <li>You answer a category-specific private question and optionally attach proof.</li>
+      <li>An administrator compares your answer with the finder's private details.</li>
+      <li>Only an administrator can approve ownership.</li>
+      <li>After approval, you receive a signed single-use QR code to show at handover.</li>
+    </ol>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Ask FindIt{% endblock %}
+{% block page_title %}Ask FindIt · Natural-Language Search{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <div class="card chat-window">
+    <h1>Ask FindIt</h1>
+    <p class="small muted">Describe an item in plain language, e.g. "black headphones lost in the Library" or "found keys near CSE Block".</p>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite">
+      <div class="chat-msg bot">Hi! I can search <strong>public</strong> lost and found reports using natural language. I never reveal private information or decide ownership. What are you looking for?</div>
+      {% if result %}
+        <div class="chat-msg user">{{ query }}</div>
+        <div class="chat-msg bot">
+          {{ result.reply }}
+          {% if result['items'] %}<ul>
+            {% for item in result['items'] %}
+              <li><a href="{{ item.detail_url }}">{{ item.title }}</a> ({{ item.type }}, {{ item.category }}, {{ item.location }}, {{ item.date }}) — {{ item.reference }}</li>
+            {% endfor %}
+          </ul>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <form method="post" class="chat-form" id="chatForm">
+      {{ form.hidden_tag() }}
+      <label class="sr-only" for="chatMessage">Your search</label>
+      <input type="text" id="chatMessage" name="message" placeholder="e.g. blue backpack lost in Library" required maxlength="300">
+      <button type="submit" class="btn btn-primary" id="chatSubmit">Send</button>
+    </form>
+  </div>
+  <aside class="card">
+    <h2>Privacy rules</h2>
+    <ul class="small muted" style="padding-left:18px">
+      <li>Only public fields (title, category, location, date, public description) are returned.</li>
+      <li>Private identifying details, claim answers and proof files are never shown.</li>
+      <li>The chatbot cannot approve or reject claims.</li>
+    </ul>
+    <h3>Try asking</h3>
+    <ul class="small">
+      <li>"wireless headphones lost in Library"</li>
+      <li>"found student ID card in Canteen"</li>
+      <li>"keys near CSE Block"</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("chatForm");
+  const log = document.getElementById("chatLog");
+  const input = document.getElementById("chatMessage");
+  const btn = document.getElementById("chatSubmit");
+  if (!form || !log) return;
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+    btn.disabled = true;
+    const userMsg = document.createElement("div");
+    userMsg.className = "chat-msg user";
+    userMsg.textContent = message;
+    log.appendChild(userMsg);
+    input.value = "";
+    log.scrollTop = log.scrollHeight;
+    try {
+      const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+      const resp = await fetch(window.location.pathname, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": csrf, "X-Requested-With": "fetch" },
+        body: new URLSearchParams({ message: message, csrf_token: csrf })
+      });
+      const data = await resp.json();
+      const bot = document.createElement("div");
+      bot.className = "chat-msg bot";
+      const p = document.createElement("div");
+      p.textContent = data.reply;
+      bot.appendChild(p);
+      if (data.items && data.items.length) {
+        const ul = document.createElement("ul");
+        data.items.forEach(function (item) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = item.detail_url;
+          a.textContent = item.title + " (" + item.type + ", " + item.category + ", " + item.location + ", " + item.date + ") — " + item.reference;
+          li.appendChild(a);
+          ul.appendChild(li);
+        });
+        bot.appendChild(ul);
+      }
+      log.appendChild(bot);
+      log.scrollTop = log.scrollHeight;
+    } catch (err) {
+      const bot = document.createElement("div");
+      bot.className = "chat-msg bot";
+      bot.textContent = "Search is temporarily unavailable. Please try again.";
+      log.appendChild(bot);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+});
+</script>
+{% endblock %}

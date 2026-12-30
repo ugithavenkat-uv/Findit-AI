@@ -1,0 +1,30 @@
+{% extends "public_base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}Student sign in{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <div class="brand-mark" aria-hidden="true">🔎</div>
+      <h1>Welcome back</h1>
+      <p class="muted small">Sign in with your student account to manage reports and claims.</p>
+    </div>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.email, placeholder='you@campus.edu', type='email', autocomplete='email') }}
+      {{ render_field(form.password, placeholder='Your password', autocomplete='current-password') }}
+      <div class="form-actions">
+        {{ form.submit(class='btn btn-primary btn-block') }}
+      </div>
+    </form>
+    <div class="btn-row" style="justify-content:space-between;margin-top:14px">
+      <a class="small" href="{{ url_for('auth.reset_request') }}">Forgot password?</a>
+      <a class="small" href="{{ url_for('auth.register') }}">New student? Register</a>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+    <p class="small muted" style="text-align:center;margin:0">
+      Campus staff? <a href="{{ url_for('admin.login') }}">Administrator sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

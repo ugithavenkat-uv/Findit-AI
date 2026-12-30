@@ -1,0 +1,57 @@
+# Render Blueprint for FindIt AI.
+# Import this repository as a Blueprint in Render, OR configure the Web Service
+# manually using the same build/start commands and environment variables.
+#
+# IMPORTANT: A Persistent Disk is REQUIRED. SQLite and uploaded images must NEVER
+# live on Render's ephemeral container filesystem.
+
+databases: []
+services:
+  - type: web
+    name: findit-ai
+    runtime: python
+    plan: starter
+    region: oregon
+    buildCommand: |
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      FLASK_CONFIG=production python -c "from app.ai.engine import AIEngine; from config import ProductionConfig; e=AIEngine(ProductionConfig); e.load(); print('AI ready:', e.matching_ready)"
+    startCommand: gunicorn --config gunicorn.conf.py run:app
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_CONFIG
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: QR_SIGNING_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /data/findit.db
+      - key: UPLOAD_ROOT
+        value: /data/uploads
+      - key: BACKUP_DIR
+        value: /data/backups
+      - key: APP_BASE_URL
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: LOAD_AI_MODELS
+        value: "true"
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USE_TLS
+        value: "true"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_DEFAULT_SENDER
+        sync: false
+      - key: NOTIFICATIONS_EMAIL_ENABLED
+        value: "false"
+    disk:
+      name: findit-data
+      mountPath: /data
+      sizeGB: 1

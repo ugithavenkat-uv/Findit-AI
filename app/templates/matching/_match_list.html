@@ -1,0 +1,33 @@
+{% from "partials/_macros.html" import score_badge %}
+{% if matches %}
+  {% for match in matches %}
+    {% set other = match.found_report if match.lost_report_id == source_report.id else match.lost_report %}
+    <div class="match-card">
+      {% if other.public_image %}
+        <img class="match-thumb" src="{{ url_for('reports.report_photo', report_id=other.id) }}" alt="Photo of {{ other.title }}">
+      {% else %}
+        <div class="match-thumb" style="display:grid;place-items:center">{{ '📦' if other.type == 'found' else '🔎' }}</div>
+      {% endif %}
+      <div>
+        <div class="item-meta">{{ score_badge(match.score) }} <span class="small muted">{{ other.reference }}</span></div>
+        <strong>{{ other.title }}</strong>
+        <div class="small muted">{{ other.category.name }} · {{ other.location.name }} · {{ other.event_date.strftime('%d %b %Y') }}</div>
+        <div class="small muted">Image {{ (match.image_score*100)|round|int if match.image_score is not none else 'n/a' }}% · Text {{ (match.text_score*100)|round|int }}% · Category {{ (match.category_score*100)|round|int }}% · Location {{ (match.location_score*100)|round|int }}%</div>
+      </div>
+      <div class="btn-row">
+        {% if other.claimable %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('claims.new_claim', report_id=other.id) }}">Claim</a>
+        {% endif %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('reports.item_detail', report_id=other.id) }}">View details</a>
+        <form method="post" action="{{ url_for('matching.dismiss', match_id=match.id) }}">
+          {{ form.hidden_tag() }}
+          <button type="submit" class="btn btn-ghost btn-sm" data-confirm="Mark this as 'Not my item'?">Not my item</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="empty-state"><span class="empty-icon" aria-hidden="true">✨</span>
+    <p>No undismissed matches for this report yet. You'll be notified when a likely match arrives.</p>
+  </div>
+{% endif %}

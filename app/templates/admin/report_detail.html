@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill, type_pill %}
+{% block title %}Manage {{ report.reference }}{% endblock %}
+{% block page_title %}Manage Report · {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="item-meta" style="margin-bottom:6px">{{ type_pill(report.type) }}{{ status_pill(report.status) }}<span class="small muted">{{ report.reference }}</span></div>
+    <h1>{{ report.title }}</h1><p class="muted">{{ report.category.name }} · {{ report.location.name }} · {{ report.event_date.strftime('%d %b %Y') }}</p></div>
+  <a class="btn btn-outline" href="{{ url_for('admin.reports') }}">← All reports</a>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Public details</h2>
+    <p>{{ report.description }}</p>
+    {% if report.images %}
+      <img src="{{ url_for('reports.report_photo', report_id=report.id) }}" alt="Photo of {{ report.title }}" style="max-height:320px;object-fit:contain;border-radius:10px">
+    {% else %}<p class="small muted">No photo uploaded.</p>{% endif %}
+    <dl class="small">
+      <dt class="muted">Reporter</dt><dd>{{ report.owner.name }} ({{ report.owner.email }}, {{ report.owner.student_id or '—' }})</dd>
+      <dt class="muted">Holding place</dt><dd>{{ report.holding_place or '—' }}</dd>
+      <dt class="muted">AI status</dt><dd>{{ report.ai_status }}{% if report.ai_error %} — {{ report.ai_error[:120] }}{% endif %} (attempts: {{ report.ai_attempts }})</dd>
+      <dt class="muted">Expires</dt><dd>{{ report.expires_at.strftime('%d %b %Y') }}</dd>
+    </dl>
+    <h2 style="margin-top:20px">Private identifying details</h2>
+    <div class="alert alert-warning">{{ report.private_details or 'None provided.' }}</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Photo visibility</h2>
+      <p class="small muted">Hide the public photo for sensitive items such as ID cards and wallets.</p>
+      <form method="post">
+        {{ photo_form.hidden_tag() }}
+        <input type="hidden" name="photo_submit" value="1">
+        <input type="hidden" name="photo_hidden" value="{{ '0' if report.photo_hidden else '1' }}">
+        <button type="submit" class="btn btn-outline btn-sm">{{ 'Show public photo' if report.photo_hidden else 'Hide public photo' }}</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Manual status correction</h2>
+      <p class="small muted">Every correction requires a reason and is written to the immutable audit log.</p>
+      <form method="post">
+        {{ status_form.hidden_tag() }}
+        <input type="hidden" name="status_submit" value="1">
+        {{ status_form.new_status(value=report.status) }}
+        <div style="margin-top:10px">{{ status_form.reason(placeholder='Reason for correction or reopening') }}</div>
+        {% for error in status_form.reason.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        <div class="form-actions">{{ status_form.submit(class='btn btn-primary btn-sm') }}</div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Related claims</h2>
+      {% if claims %}
+        <ul class="small">{% for claim in claims %}<li><a href="{{ url_for('admin.claim_detail', claim_id=claim.id) }}">{{ claim.reference }}</a> — {{ claim.status }}</li>{% endfor %}</ul>
+      {% else %}<p class="small muted">No claims linked to this report.</p>{% endif %}
+      <p class="small"><a href="{{ url_for('reports.report_history', report_id=report.id) }}">Full status timeline →</a></p>
+    </div>
+    <div class="card">
+      <h2>Status history</h2>
+      <ul class="small muted">
+        {% for h in history[:8] %}<li>{{ h.created_at.strftime('%d %b %H:%M') }} · {{ h.old_status or '—' }} → {{ h.new_status }} ({{ h.actor.name if h.actor else 'System' }}){% if h.reason %}: {{ h.reason[:80] }}{% endif %}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

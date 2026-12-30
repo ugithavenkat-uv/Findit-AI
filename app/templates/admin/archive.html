@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Archive{% endblock %}
+{% block page_title %}Archive Closed Reports{% endblock %}
+{% block content %}
+<div class="alert alert-info">Closed reports and returned items older than {{ config['ARCHIVE_AFTER_DAYS'] }} days are archived without deleting their status history or audit trail.</div>
+<div class="card" style="margin-bottom:18px">
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <button type="submit" class="btn btn-primary" data-confirm="Archive eligible closed and returned reports? History will be preserved.">Archive eligible reports</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Archived reports ({{ archived|length }} shown)</h2>
+  {% if archived %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Reference</th><th>Item</th><th>Status</th><th>Archived at (UTC)</th></tr></thead>
+      <tbody>
+        {% for r in archived %}
+          <tr><td><a href="{{ url_for('admin.report_detail', report_id=r.id) }}">{{ r.reference }}</a></td>
+            <td>{{ r.title }}</td><td>{{ r.status }}</td><td>{{ r.archived_at.strftime('%d %b %Y, %H:%M') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No reports archived yet.</div>{% endif %}
+</div>
+{% endblock %}

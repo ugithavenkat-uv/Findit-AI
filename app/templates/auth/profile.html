@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import render_field %}
+{% block title %}My profile{% endblock %}
+{% block page_title %}My profile{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h1>Account details</h1>
+    <p class="muted small">Role: <strong>{{ current_user.role|capitalize }}</strong> · Member since {{ current_user.created_at.strftime('%d %b %Y') }}</p>
+    <dl class="small">
+      <dt class="muted">Email</dt><dd>{{ current_user.email }}</dd>
+      <dt class="muted">Student ID</dt><dd>{{ current_user.student_id or '—' }}</dd>
+      <dt class="muted">Department</dt><dd>{{ current_user.department or '—' }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Update profile &amp; password</h2>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.name) }}
+      {% if current_user.role == 'student' %}{{ render_field(form.department) }}{% endif %}
+      {{ render_field(form.current_password, type='password', autocomplete='current-password', hint='Required only if you are changing your password.') }}
+      {{ render_field(form.new_password, type='password', autocomplete='new-password', hint='At least 10 characters.') }}
+      {{ render_field(form.confirm_password, type='password', autocomplete='new-password') }}
+      {{ form.submit(class='btn btn-primary') }}
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "public_base.html" %}
+{% block title %}Intelligent Campus Lost &amp; Found{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">Campus AI Recovery · MobileNetV2 + Sentence Transformers</span>
+    <h1>Lost Something?<br>Let's Find It.</h1>
+    <p class="lead">FindIt AI replaces scattered notice boards and chat groups with one searchable campus record, genuine visual &amp; semantic matching, and administrator-verified handover.</p>
+    <div class="btn-row">
+      {% if current_user.is_authenticated %}
+        <a class="btn btn-primary" href="{{ url_for('reports.new_lost') }}">Report Lost Item</a>
+        <a class="btn btn-outline" href="{{ url_for('reports.new_found') }}">Report Found Item</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Get Started</a>
+        <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Student Sign In</a>
+      {% endif %}
+    </div>
+    <p class="small muted" style="margin-top:20px">✓ Private claim verification &nbsp;·&nbsp; ✓ Top-5 AI suggestions &nbsp;·&nbsp; ✓ Signed QR handover</p>
+  </div>
+  <div class="hero-panel">
+    <div class="card" style="box-shadow:none">
+      <div class="small muted" style="font-weight:700;letter-spacing:.05em">HOW MATCHING WORKS</div>
+      <div class="grid grid-2" style="margin-top:14px;gap:10px">
+        <div class="card" style="padding:14px;box-shadow:none"><div class="small muted">Image signal</div><strong>MobileNetV2</strong><div class="small muted">1280-D cosine similarity</div></div>
+        <div class="card" style="padding:14px;box-shadow:none"><div class="small muted">Text signal</div><strong>MiniLM-L6-v2</strong><div class="small muted">384-D semantic cosine</div></div>
+        <div class="card" style="padding:14px;box-shadow:none"><div class="small muted">Context signals</div><strong>Category + Location</strong><div class="small muted">Weighted 10% + 5%</div></div>
+        <div class="card" style="padding:14px;box-shadow:none"><div class="small muted">Decision</div><strong>Admin verified</strong><div class="small muted">AI is a suggestion only</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="dark-strip">
+  <div class="dark-strip-inner">
+    <div><strong>{{ stats.total_reports }}</strong><span>Total campus reports</span></div>
+    <div><strong>{{ stats.returned_items }}</strong><span>Items returned</span></div>
+    <div><strong>{{ stats.active_matches }}</strong><span>AI matches suggested</span></div>
+    <div><strong>{{ stats.recovery_rate }}%</strong><span>Recovery rate (live data)</span></div>
+  </div>
+</div>
+
+<section class="public-section" id="how-it-works">
+  <h2>How FindIt AI Works</h2>
+  <p class="lead">Three structured steps from reporting an item to a verified campus pickup.</p>
+  <div class="grid grid-3" style="margin-top:24px">
+    <div class="card"><span class="eyebrow" style="margin-bottom:10px">1</span><h3>Submit a Report</h3><p class="small muted">Describe the item, pick the campus location and optionally attach a photo. Private identifying details stay hidden from public listings.</p></div>
+    <div class="card"><span class="eyebrow" style="margin-bottom:10px">2</span><h3>Dual-Engine AI Matching</h3><p class="small muted">MobileNetV2 extracts visual features while Sentence Transformers compare descriptions to surface up to five ranked suggestions.</p></div>
+    <div class="card"><span class="eyebrow" style="margin-bottom:10px">3</span><h3>Claim &amp; Admin Verification</h3><p class="small muted">Answer private ownership questions, upload proof and collect your item after an administrator approves the claim and scans the signed QR code.</p></div>
+  </div>
+</section>
+
+<section class="public-section" id="features" style="padding-top:0">
+  <h2>Built for Campus Trust &amp; Speed</h2>
+  <div class="grid grid-3" style="margin-top:24px">
+    <div class="card"><h3>🔍 MobileNetV2 Visual Search</h3><p class="small muted">Compares 1280-D image embeddings across different phones, angles and lighting.</p></div>
+    <div class="card"><h3>🧠 Semantic Text Matching</h3><p class="small muted">384-D Sentence Transformer embeddings understand descriptions beyond exact keywords.</p></div>
+    <div class="card"><h3>🛡️ Sensitive Item Protection</h3><p class="small muted">Photos of ID cards and wallets are hidden publicly until an administrator reviews them.</p></div>
+  </div>
+</section>
+{% endblock %}

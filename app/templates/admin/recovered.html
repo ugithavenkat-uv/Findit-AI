@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Recovered items{% endblock %}
+{% block page_title %}Recovered Items &amp; Handovers{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card accent"><span class="stat-label">Returned Items</span><span class="stat-value">{{ items|length }}</span><span class="stat-hint">Handover confirmed</span></div>
+  <div class="stat-card"><span class="stat-label">Confirmed Handovers</span><span class="stat-value">{{ handovers|length }}</span><span class="stat-hint">Signed QR verified</span></div>
+  <div class="stat-card"><span class="stat-label">Finder Awards</span><span class="stat-value">{{ rewards|length }}</span><span class="stat-hint">Once per returned item</span></div>
+</div>
+<section class="card">
+  <h2>Returned items</h2>
+  {% if items %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Reference</th><th>Item</th><th>Owner / Finder</th><th>Returned</th><th>History</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr><td><a href="{{ url_for('admin.report_detail', report_id=item.id) }}">{{ item.reference }}</a></td>
+            <td>{{ item.title }} <span class="small muted">({{ item.type }})</span></td>
+            <td>{{ item.owner.name }}</td>
+            <td>{{ item.updated_at.strftime('%d %b %Y, %H:%M') }} UTC</td>
+            <td><a class="small" href="{{ url_for('reports.report_history', report_id=item.id) }}">Timeline →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No recovered items yet.</div>{% endif %}
+</section>
+<section class="card" style="margin-top:18px">
+  <h2>Handover records</h2>
+  {% if handovers %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Claim</th><th>Found item</th><th>Confirmed by</th><th>Date &amp; time (UTC)</th></tr></thead>
+      <tbody>
+        {% for h in handovers %}
+          <tr><td>{{ h.claim.reference }}</td><td>{{ h.claim.found_report.reference }} · {{ h.claim.found_report.title }}</td>
+            <td>{{ h.confirmer.name if h.confirmer else '—' }}</td><td>{{ h.used_at.strftime('%d %b %Y, %H:%M') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No QR handovers confirmed yet.</div>{% endif %}
+</section>
+{% endblock %}

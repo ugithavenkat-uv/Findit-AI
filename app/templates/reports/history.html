@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}Status history{% endblock %}
+{% block page_title %}Status history · {{ report.reference }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:860px">
+  <h1>Status timeline for {{ report.reference }}</h1>
+  <p class="muted">{{ report.title }}</p>
+  {% if history %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Date (UTC)</th><th>From</th><th>To</th><th>Actor</th><th>Reason</th></tr></thead>
+      <tbody>
+        {% for entry in history %}
+          <tr>
+            <td>{{ entry.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td>{{ entry.old_status or '—' }}</td>
+            <td>{{ status_pill(entry.new_status) }}</td>
+            <td>{{ entry.actor.name if entry.actor else 'System' }}</td>
+            <td>{{ entry.reason or '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}<div class="empty-state">No status changes recorded yet.</div>{% endif %}
+  <p style="margin-top:16px"><a href="{{ url_for('reports.item_detail', report_id=report.id) }}">← Back to item</a></p>
+</div>
+{% endblock %}

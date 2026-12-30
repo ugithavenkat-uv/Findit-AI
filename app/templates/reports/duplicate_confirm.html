@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Possible duplicate report{% endblock %}
+{% block page_title %}Possible duplicate report{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <div class="alert alert-warning"><div class="notice-title">This report closely resembles an existing {{ report_type }} report</div>
+    Please check whether someone has already reported this item. You can still submit if it is a genuinely different item.</div>
+  <ul>
+    {% for dup in duplicates %}
+      <li><a href="{{ url_for('reports.item_detail', report_id=dup.id) }}">{{ dup.reference }} · {{ dup.title }}</a>
+        <span class="small muted">({{ dup.location.name }}, {{ dup.event_date.strftime('%d %b %Y') }})</span></li>
+    {% endfor %}
+  </ul>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% if upload_token %}<p class="hint">Your selected photo has been kept — no need to choose it again.</p>{% endif %}
+    <div class="form-actions">
+      {{ form.confirm(class='btn btn-primary') }}
+      <a class="btn btn-outline" href="{{ url_for('reports.new_lost' if report_type == 'lost' else 'reports.new_found') }}">Cancel and re-enter</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

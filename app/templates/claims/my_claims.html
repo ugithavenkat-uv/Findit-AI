@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials/_macros.html" import status_pill %}
+{% block title %}My claims{% endblock %}
+{% block page_title %}My Ownership Claims{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My claims</h1><p class="muted">Track every ownership claim and its decision.</p></div></div>
+<div class="card">
+  {% if claims %}
+    <div class="table-wrap"><table class="data-table">
+      <thead><tr><th>Reference</th><th>Found item</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for claim in claims %}
+          <tr>
+            <td>{{ claim.reference }}</td>
+            <td><a href="{{ url_for('reports.item_detail', report_id=claim.found_report_id) }}">{{ claim.found_report.title }}</a> <span class="small muted">({{ claim.found_report.reference }})</span></td>
+            <td>{{ claim.created_at.strftime('%d %b %Y') }}</td>
+            <td>{{ status_pill(claim.status) }}</td>
+            <td><a class="btn btn-outline btn-sm" href="{{ url_for('claims.detail', claim_id=claim.id) }}">View</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon" aria-hidden="true">📝</span><p>You have not submitted any ownership claims yet.</p>
+      <a class="btn btn-outline" href="{{ url_for('reports.items') }}">Browse found items</a></div>
+  {% endif %}
+</div>
+{% endblock %}

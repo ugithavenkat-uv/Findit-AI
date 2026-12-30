@@ -1,0 +1,23 @@
+{% extends "public_base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<section class="public-section" style="max-width:860px">
+  <h1>Privacy Notice</h1>
+  <p class="lead">What FindIt AI collects, why, and for how long.</p>
+  <div class="card">
+    <h2>Data we collect</h2>
+    <ul>
+      <li>Account details: name, college email, student ID and department (students only).</li>
+      <li>Public report fields: item title, category, location, date, description and item photo.</li>
+      <li>Private identifying details and ownership claim answers/proof: visible only to you and authorised administrators.</li>
+      <li>Audit and status history records needed to trace every administrative decision.</li>
+    </ul>
+    <h2>Why we collect it</h2>
+    <p>To match lost items with found items using AI, verify rightful ownership, and record a traceable handover. AI similarity scores are suggestions, never proof of ownership.</p>
+    <h2>Visibility &amp; retention</h2>
+    <p>Contact details, private identifying information and claim evidence are never shown publicly or included in notification emails. Photos of ID cards and wallets are hidden from public listings. Image location and device metadata are stripped on upload.</p>
+    <p>Reports expire after {{ config['REPORT_EXPIRY_DAYS'] }} days and closed records are archived rather than deleted. The assumed retention period is {{ config['RETENTION_DESCRIPTION'] }}; removal requires college policy approval. Back up the SQLite database and the uploads folder together.</p>
+    <p><a href="{{ url_for('reports.index') }}">← Back to home</a></p>
+  </div>
+</section>
+{% endblock %}

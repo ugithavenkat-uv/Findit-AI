@@ -1,0 +1,38 @@
+{% macro status_pill(status) %}
+<span class="pill pill-{{ status|lower|replace(' ', '-') }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro type_pill(report_type) %}
+<span class="pill {{ 'pill-lost' if report_type == 'lost' else 'pill-found' }}">{{ report_type|capitalize }}</span>
+{% endmacro %}
+
+{% macro score_badge(score) %}
+{% set pct = (score * 100)|round|int %}
+<span class="badge {{ 'badge-high' if score >= 0.85 else ('badge-medium' if score >= 0.70 else 'badge-low') }}">{{ pct }}% match</span>
+{% endmacro %}
+
+{% macro item_card(report, viewer) %}
+<article class="item-card">
+  <div class="item-thumb">
+    {% if report.public_image %}
+      <img src="{{ url_for('reports.report_photo', report_id=report.id) }}" alt="Photo of {{ report.title }}" loading="lazy">
+    {% elif report.photo_hidden %}
+      <span class="photo-hidden-note">Photo hidden for privacy</span>
+    {% else %}
+      <span aria-hidden="true">{{ '🔎' if report.type == 'lost' else '📦' }}</span>
+    {% endif %}
+  </div>
+  <div class="item-body">
+    <div class="item-meta">{{ type_pill(report.type) }}{{ status_pill(report.status) }}</div>
+    <h3>{{ report.title }}</h3>
+    <div class="small muted">{{ report.category.name }} · {{ report.location.name }}</div>
+    <div class="small muted">{{ report.event_date.strftime('%d %b %Y') }} · {{ report.reference }}</div>
+    <div class="item-foot">
+      <a class="small" href="{{ url_for('reports.item_detail', report_id=report.id) }}">View details →</a>
+      {% if viewer.is_authenticated and not viewer.is_admin and report.claimable and viewer.id != report.user_id %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('claims.new_claim', report_id=report.id) }}">Claim</a>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}
