@@ -15,10 +15,12 @@ services:
     buildCommand: |
       pip install --upgrade pip &&
       pip install -r requirements.txt &&
-      FLASK_CONFIG=production python -c "from app.ai.engine import AIEngine; from config import ProductionConfig; e=AIEngine(ProductionConfig); e.load(); print('AI ready:', e.matching_ready)"
+      python -c "import torchvision.models as tv; from sentence_transformers import SentenceTransformer; tv.mobilenet_v2(weights=tv.MobileNet_V2_Weights.IMAGENET1K_V1); SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); print('AI weights cached')"
     startCommand: gunicorn --config gunicorn.conf.py run:app
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
       - key: FLASK_CONFIG
         value: production
       - key: SECRET_KEY

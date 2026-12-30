@@ -143,11 +143,11 @@ git push -u origin main
    - Name: `findit-data`
    - Mount Path: `/data`
    - Size: `1 GB` (increase as photos accumulate)
-4. Build command:
+4. Build command (pre-downloads both AI models into the build image cache; it does **not** touch `/data`, because Render's persistent disk is mounted only at runtime):
    ```bash
-   pip install --upgrade pip && pip install -r requirements.txt && FLASK_CONFIG=production python -c "from app.ai.engine import AIEngine; from config import ProductionConfig; e=AIEngine(ProductionConfig); e.load(); print('AI ready:', e.matching_ready)"
+   pip install --upgrade pip && pip install -r requirements.txt && python -c "import torchvision.models as tv; from sentence_transformers import SentenceTransformer; tv.mobilenet_v2(weights=tv.MobileNet_V2_Weights.IMAGENET1K_V1); SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); print('AI weights cached')"
    ```
-   This pre-downloads MobileNetV2 + `all-MiniLM-L6-v2` during build so startup is fast.
+   A **paid Starter plan (or higher)** is required — Render persistent disks are unavailable on the Free plan.
 5. Start command:
    ```bash
    gunicorn --config gunicorn.conf.py run:app
@@ -163,6 +163,7 @@ Alternatively, `render.yaml` in the repo defines the same service + disk as a Bl
 
 | Key | Value | Notes |
 |---|---|---|
+| `PYTHON_VERSION` | `3.12.9` | Pins a version compatible with pinned PyTorch wheels (Render's default is newer) |
 | `FLASK_CONFIG` | `production` | Enforces secure cookies, disables debug |
 | `SECRET_KEY` | *(generated: 64 hex chars)* | `python -c "import secrets; print(secrets.token_hex(32))"` |
 | `QR_SIGNING_KEY` | *(different 64 hex chars)* | Signs handover QR tokens |

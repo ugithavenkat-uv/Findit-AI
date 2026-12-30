@@ -26,6 +26,10 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA busy_timeout=30000")
+    try:
+        cursor.execute("PRAGMA journal_mode=WAL")  # Safer concurrent reads/writes with threaded WSGI
+    except Exception:
+        pass
     cursor.close()
 
 
