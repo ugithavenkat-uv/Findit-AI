@@ -1,0 +1,4 @@
+# Tells Vercel's Flask detector where the WSGI application lives.
+# Render/Gunicorn uses run:app via gunicorn.conf.py and is unaffected by this file.
+[tool.vercel]
+entrypoint = "run:app"
