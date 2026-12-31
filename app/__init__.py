@@ -72,8 +72,17 @@ def create_app(config_object=None) -> Flask:
     app.config["FLASK_CONFIG"] = os.environ.get("FLASK_CONFIG", "development").strip().lower()
 
     # Ensure runtime directories exist on Windows and Linux.
+    # fail fast rather than silently falling back to ephemeral storage (SRS §8.4).
     for key in ("UPLOAD_ROOT", "PUBLIC_UPLOAD_DIR", "PRIVATE_UPLOAD_DIR", "TEMP_UPLOAD_DIR", "BACKUP_DIR"):
-        Path(app.config[key]).mkdir(parents=True, exist_ok=True)
+        target = Path(app.config[key])
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise RuntimeError(
+                f"Configured storage path '{target}' is not writable ({exc}). "
+                "On Render, upgrade to a paid plan, attach a Persistent Disk at mount path /data, "
+                "and verify UPLOAD_ROOT=/data/uploads."
+            ) from exc
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
